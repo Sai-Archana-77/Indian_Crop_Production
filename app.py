@@ -1,17 +1,19 @@
 
 import streamlit as st
+import pandas as pd
+import numpy as np
+import joblib
+
 st.set_page_config(
     page_title="Indian Crop Production Estimator",
     layout="wide"
 )
-import pandas as pd
-import joblib
 
 # Load trained model
 @st.cache_resource
 def load_models():
-    model = joblib.load('dataset/crop_production_model.pkl')
-    encoders = joblib.load('dataset/crop_encoders.pkl')
+    model = joblib.load('crop_production_model.pkl')
+    encoders = joblib.load('crop_encoders.pkl')
     return model, encoders
 
 model, encoders = load_models()
@@ -24,7 +26,6 @@ st.write(
 
 st.subheader("Enter Agricultural Details")
 
-# Input fields
 state = st.selectbox(
     "State Name",
     encoders['State_Name'].classes_
@@ -59,7 +60,6 @@ area = st.number_input(
 )
 
 if st.button("Predict Production"):
-
     try:
         input_data = pd.DataFrame([{
             'State_Name': encoders['State_Name'].transform([state])[0],
@@ -70,10 +70,12 @@ if st.button("Predict Production"):
             'Area': area
         }])
 
-        prediction = model.predict(input_data)
+        log_prediction = model.predict(input_data)
+
+        prediction = np.expm1(log_prediction[0])
 
         st.success(
-            f"Predicted Production: {prediction[0]:,.2f}"
+            f"Predicted Production: {prediction:,.2f}"
         )
 
     except ValueError:
